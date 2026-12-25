@@ -5,6 +5,8 @@ camera and stereo microphone. One USB stream feeds both **GL310 HDMI**
 (YUYV video) and **GL310_Audio** (48 kHz stereo). The launcher uses FFmpeg,
 PipeWire's PulseAudio server and v4l2loopback. No recording is saved by the bridge.
 
+![OBS Studio 33.0.3 in Studio Mode showing GL310 gameplay in the preview and program panes, with GL310_Bus selected for audio](docs/images/gl310-obs-studio.png)
+
 ## Downloads · v1.1.0 · Ubuntu amd64
 
 **First install:** download the driver archive and **one** Linux installer,

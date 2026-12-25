@@ -1,0 +1,8 @@
+[Unit]
+Description=GL310 HDMI camera and audio for OBS
+After=pipewire-pulse.service
+
+[Service]
+ExecStart=/usr/bin/gl310-obs
+KillMode=control-group
+TimeoutStopSec=10

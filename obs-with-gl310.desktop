@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=OBS Studio with GL310
+Exec=/usr/bin/obs-with-gl310
+Icon=camera-video
+Terminal=false
+Categories=AudioVideo;Recorder;

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=GL310 for OBS
+Exec=/usr/bin/gl310-obs
+Terminal=true
+Icon=camera-video
+Categories=AudioVideo;Video;

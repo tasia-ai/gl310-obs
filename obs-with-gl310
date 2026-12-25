@@ -1,0 +1,27 @@
+#!/bin/bash
+# Keep the bridge alive for the lifetime of the first OBS instance.
+if command -v flatpak >/dev/null && flatpak info com.obsproject.Studio >/dev/null 2>&1; then
+    player=(flatpak run com.obsproject.Studio)
+elif command -v obs >/dev/null; then
+    player=(obs)
+else
+    echo "Install OBS Studio first." >&2
+    exit 1
+fi
+exec 8>"$XDG_RUNTIME_DIR/obs-with-gl310.lock"
+if flock -n 8 && ! systemctl --user is-active --quiet gl310-obs.service &&
+    ! pactl list short sources | grep -qw gl310_hdmi; then
+    if systemctl --user start gl310-obs.service; then
+        trap 'systemctl --user stop gl310-obs.service' EXIT
+        if lsusb -d 07ca:c835 >/dev/null; then
+            for ((i=0; i<50; i++)); do
+                if v4l2-ctl -d /dev/video10 --get-input 2>/dev/null | grep -q 'loopback: ok' &&
+                    pactl list short sources | grep -qw gl310_hdmi; then
+                    break
+                fi
+                sleep 0.2
+            done
+        fi
+    fi
+fi
+"${player[@]}" "$@" 8>&-

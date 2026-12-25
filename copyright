@@ -1,0 +1,7 @@
+GL310 OBS launcher, integration and packaging: Tasia, 2026.
+USB driver, firmware extraction tool, protocol and validation notes, and
+recorder tests: Alexander Gribochkin and upstream contributors.
+Source: https://github.com/AlexXanderGrib/lgp-lite-linux-driver
+Revision: 4a8513eec5636dc152458cd843b12879ae498983
+License: GPL-2.0-only. See LICENSE (installed as COPYING).
+AVerMedia firmware is excluded and remains subject to its own terms.

@@ -1,0 +1,64 @@
+#!/bin/bash
+set -euo pipefail
+exec 9>"${XDG_RUNTIME_DIR:?}/gl310-obs.lock"
+flock -n 9 || { echo "GL310 capture is already running."; exit 1; }
+card="/usr/lib/gl310-obs/lgplite.py"
+if [[ ${1:-} == --import-firmware ]]; then
+    [[ $# == 2 ]] || { echo "Usage: gl310-obs --import-firmware SOURCE" >&2; exit 2; }
+    exec sh /usr/lib/gl310-obs/get-firmware.sh -o "${XDG_DATA_HOME:-$HOME/.local/share}/lgplite" "$2"
+fi
+if [[ ${1:-} != --test ]] && ! python3 -c 'import sys; sys.path.insert(0,"/usr/lib/gl310-obs"); import lgplite; lgplite.find_firmware()' 2>/dev/null; then
+    echo "Missing firmware. Run: gl310-obs --import-firmware /path/to/GL310-driver.exe" >&2
+    exit 1
+fi
+[[ $(cat /sys/class/video4linux/video10/name) == "GL310 HDMI" ]] || {
+    echo "GL310 HDMI virtual camera missing"; exit 1;
+}
+cleanup() {
+    if [[ -n ${mic:-} ]]; then pactl unload-module "$mic" || true; fi
+    if [[ -n ${sink:-} ]]; then pactl unload-module "$sink" || true; fi
+}
+trap cleanup EXIT
+trap 'exit 0' INT TERM
+oldout=$(pactl get-default-sink)
+oldin=$(pactl get-default-source)
+sink=$(pactl load-module module-null-sink sink_name=gl310_bus channels=2 rate=48000 \
+    sink_properties=device.description=GL310_Bus)
+mic=$(pactl load-module module-remap-source master=gl310_bus.monitor source_name=gl310_hdmi \
+    channels=2 rate=48000 source_properties=device.description=GL310_Audio)
+if [[ $(pactl get-default-sink) == gl310_bus ]]; then pactl set-default-sink "$oldout"; fi
+if [[ $(pactl get-default-source) == gl310_hdmi ]]; then pactl set-default-source "$oldin"; fi
+set_rate() {
+    local rate=30
+    if [[ $1 =~ ^locked:\ (1280x720|1920x1080),\ (24|25|30|50|60)\ fps ]]; then
+        rate=${BASH_REMATCH[2]}
+        if [[ ${BASH_REMATCH[1]} == 1920x1080 && $rate -gt 30 ]]; then rate=30; fi
+    fi
+    v4l2-ctl -d /dev/video10 --set-output-parm="$rate" ||
+        v4l2-ctl -d /dev/video10 --set-parm="$rate" || echo "Check the camera frame rate in OBS."
+}
+route() {
+    ffmpeg -nostdin -hide_banner -loglevel warning -probesize 1M -analyzeduration 500000 \
+        -f mpegts -i pipe:0 -map 0:v:0 -c:v rawvideo -pix_fmt yuyv422 -threads:v 2 \
+        -f v4l2 /dev/video10 -map 0:a:0 -ac 2 -ar 48000 -c:a pcm_s16le \
+        -f pulse -device gl310_bus -buffer_duration 60 GL310
+}
+if [[ ${1:-} == --test ]]; then
+    set_rate test
+    ffmpeg -nostdin -loglevel error -re -f lavfi -i testsrc2=size=1280x720:rate=30 \
+        -f lavfi -i sine=frequency=440:sample_rate=48000 -t 12 -c:v libx264 \
+        -preset ultrafast -tune zerolatency -ac 2 -c:a aac -f mpegts - | route
+    exit
+fi
+echo "Keep this window open for OBS. Press Ctrl+C to stop."
+echo "Video: GL310 HDMI (YUYV)   Audio input: GL310_Audio"
+while true; do
+    if status=$(python3 "$card" signal) && [[ $status != *"no signal"* ]]; then
+        echo "$status"
+        set_rate "$status"
+        python3 "$card" capture - --bitrate 12000 | route || echo "Capture interrupted."
+    else
+        echo "Waiting for HDMI IN (720p60 or 1080p60, stereo PCM)..."
+    fi
+    sleep 3
+done

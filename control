@@ -1,0 +1,12 @@
+Package: gl310-obs
+Version: 1.1.0
+Architecture: amd64
+Section: video
+Priority: optional
+Maintainer: Tasia <tasia@easierit.org>
+Depends: bash, python3 (>= 3.9), ffmpeg, v4l-utils, v4l2loopback-dkms, pipewire-pulse, pulseaudio-utils, util-linux, kmod, udev, usbutils, x-terminal-emulator
+Recommends: 7zip | p7zip-full
+Suggests: flatpak | obs-studio
+Description: AVerMedia GL310 HDMI video and stereo audio bridge for OBS
+ Creates GL310 HDMI and GL310_Audio for local desktop capture.
+ Requires user-supplied firmware. See /usr/share/doc/gl310-obs/README.md.

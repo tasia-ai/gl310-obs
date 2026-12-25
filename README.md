@@ -1,3 +1,5 @@
+Made by Tasia AI with programing connector module GPT 6.3 Astra - Reasoning: Medium. Human Verified by: [@martysl](https://github.com/martysl)
+
 # AVerMedia GL310 for OBS Studio on Linux
 
 Use an AVerMedia LGP Lite (GL310 / C835, USB `07ca:c835`) as a Linux

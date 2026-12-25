@@ -1,42 +1,56 @@
-# GL310 for OBS
+# AVerMedia GL310 for OBS Studio on Linux
 
 Use an AVerMedia LGP Lite (GL310 / C835, USB `07ca:c835`) as a Linux
 camera and stereo microphone. One USB stream feeds both **GL310 HDMI**
 (YUYV video) and **GL310_Audio** (48 kHz stereo). The launcher uses FFmpeg,
 PipeWire's PulseAudio server and v4l2loopback. No recording is saved by the bridge.
 
-## Install on Ubuntu amd64
+## Downloads · v1.1.0 · Ubuntu amd64
 
-Download the `.deb` and `SHA256SUMS` from [Releases](https://github.com/tasia-ai/gl310-obs/releases/latest).
-Run in the download directory:
+**First install:** download the driver archive and **one** Linux installer,
+plus their checksums. Save all four files in the same folder.
 
-```sh
-sha256sum -c SHA256SUMS
-sudo apt install "linux-headers-$(uname -r)" ./gl310-obs_1.1.0_amd64.deb
+| Download | When to use it | Verify |
+|---|---|---|
+| [GL310 driver 3.2802.64.40](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/GL310-driver-3.2802.64.40.zip) | Firmware for either installer. Leave this ZIP intact. | [SHA-256](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/GL310-driver-3.2802.64.40.zip.sha256) |
+| [Linux installer ZIP](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip) | Bash installer with the Debian package included | [SHA-256](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip.sha256) |
+| [Debian package](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.deb) | Direct installation with APT | [SHA-256](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/SHA256SUMS) |
+
+Install OBS Studio separately. Use an Ubuntu desktop with systemd, PipeWire
+and `7z` for firmware extraction. The importer reads the vendor archive
+without running the Windows executable. The proprietary AVerMedia driver
+has its own license and is distributed separately from the GPL bridge.
+
+### Option A: Bash installer
+
+Open a terminal in the download folder as your regular desktop user:
+
+```bash
+sha256sum -c GL310-driver-3.2802.64.40.zip.sha256 &&
+sha256sum -c gl310-obs_1.1.0_amd64.zip.sha256 &&
+unzip gl310-obs_1.1.0_amd64.zip &&
+bash gl310-obs_1.1.0_amd64/install.sh GL310-driver-3.2802.64.40.zip
 ```
 
-Install OBS Studio separately. The package targets a systemd desktop with
-PipeWire. Check existing loopback settings first: it reserves `/dev/video9`
-for OBS Virtual Camera and `/dev/video10` for GL310 HDMI, blacklists the
-competing `lgplite` webcam module and grants the active local user USB access
-to the GL310. Local `/etc` overrides take precedence. Secure Boot may require
-DKMS signing key enrollment. Reboot after installation.
+### Option B: Debian package
 
-### Import your own firmware
-
-No vendor firmware or Windows software is distributed. As your normal desktop
-user, supply a GL310 driver package you already have:
-
-```sh
-gl310-obs --import-firmware "/path/to/GL310-driver.exe"
+```bash
+sha256sum -c GL310-driver-3.2802.64.40.zip.sha256 &&
+sha256sum -c SHA256SUMS &&
+sudo apt install "linux-headers-$(uname -r)" ./gl310-obs_1.1.0_amd64.deb &&
+gl310-obs --import-firmware GL310-driver-3.2802.64.40.zip
 ```
 
-You can also supply a directory containing `qpaudfwusb.bin` and `qpvidfwusb.bin`,
-or a supported ZIP. Installer extraction needs `7z`. The importer checks both
-SHA-256 hashes before copying to `$XDG_DATA_HOME/lgplite` (normally
-`~/.local/share/lgplite`). Driver 3.2802.64.40 was used for testing.
-Existing `/lib/firmware/avermedia/` files are also recognized. Before upgrading
-from a private build, keep your own copy of the original firmware.
+**Reboot after either installation.** The package reserves `/dev/video9` for
+OBS Virtual Camera and `/dev/video10` for GL310 HDMI, prevents automatic
+loading of the competing `lgplite` module and grants the active desktop user
+USB access to the GL310. Check for conflicting `/etc` overrides. Secure Boot
+may require DKMS signing key enrollment.
+
+Already have firmware? The bridge also recognizes `/lib/firmware/avermedia/`.
+The importer accepts a supported installer, ZIP or directory containing
+`qpaudfwusb.bin` and `qpvidfwusb.bin`. It verifies both hashes before copying
+the files to `$XDG_DATA_HOME/lgplite` (normally `~/.local/share/lgplite`).
 
 ## OBS setup
 
@@ -67,11 +81,15 @@ OBS, run `sudo apt purge gl310-obs` and reboot. User firmware is retained.
 
 ## Build from source
 
-Use Bash, Python 3, dpkg, coreutils and findutils. Firmware is unnecessary.
+Use Bash, Python 3, dpkg, coreutils, findutils and Info-ZIP. Firmware is
+unnecessary for building. For byte-identical v1.1.0 downloads use
+[the original ZIP build commit](https://github.com/tasia-ai/gl310-obs/tree/d853068a285848f011e3a91eb6551a0cdf77ca33).
+Newer builds include the updated documentation.
 
 ```sh
 python3 -B -m unittest discover -s tests
 bash build.sh
+bash build-zip.sh
 ```
 
 Outputs are in `dist/`. The build pins the recorder checksum. The userspace

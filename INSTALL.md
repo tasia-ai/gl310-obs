@@ -1,30 +1,34 @@
-# Bash installer for GL310 for OBS
+# GL310 for OBS · Bash installer
 
-Download [the installer ZIP](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip)
-and [its checksum](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip.sha256).
-Use the named release asset, not GitHub's automatic source archive.
+On Ubuntu amd64, install OBS Studio separately. Download the following files
+into one folder:
 
-On Ubuntu amd64, open a terminal in the download folder:
+- [Linux installer ZIP](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip) and [its checksum](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/gl310-obs_1.1.0_amd64.zip.sha256)
+- [AVerMedia driver ZIP](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/GL310-driver-3.2802.64.40.zip) and [its checksum](https://github.com/tasia-ai/gl310-obs/releases/download/v1.1.0/GL310-driver-3.2802.64.40.zip.sha256)
+
+Open a terminal in that folder. Verify both archives and extract only the
+Linux installer. The driver ZIP stays intact.
 
 ```bash
-sha256sum -c gl310-obs_1.1.0_amd64.zip.sha256
+sha256sum -c GL310-driver-3.2802.64.40.zip.sha256 &&
+sha256sum -c gl310-obs_1.1.0_amd64.zip.sha256 &&
 unzip gl310-obs_1.1.0_amd64.zip
-cd gl310-obs_1.1.0_amd64
-bash install.sh --dry-run
-bash install.sh
 ```
 
-Run as your desktop user. The installer verifies the bundled Debian package,
-then asks for sudo to install it and matching kernel headers. APT may need
-network access. Review the proposed changes before confirming. The package
-configures video9 and video10 and blacklists the video-only lgplite module.
+After both checks pass, preview APT changes with `bash gl310-obs_1.1.0_amd64/install.sh --dry-run`.
+To install, run as your desktop user:
 
-When prompted, enter the full path to your own Windows GL310 driver package
-or an extracted firmware directory. Press Enter to skip if already configured.
-You can also pass a path directly: `bash install.sh "/path/to/driver.exe"`.
-Proprietary firmware and OBS Studio are not included. Install OBS separately,
-reboot, then open **OBS Studio with GL310**. See README.md for source settings.
+```bash
+bash gl310-obs_1.1.0_amd64/install.sh GL310-driver-3.2802.64.40.zip
+```
 
-To reproduce the ZIP from this repository, run `bash build.sh` followed by
-`bash build-zip.sh` with Info-ZIP installed. The installer pins the original
-v1.1.0 Debian package SHA-256. Review and update it when releasing a new build.
+The script asks for sudo only for APT. It installs the bundled `.deb` and
+matching kernel headers. APT may need network access. The package reserves
+video9 and video10 and blacklists the video-only `lgplite` module.
+Firmware extraction requires `7z`. The importer checks both firmware files
+without running the Windows installer.
+
+**Reboot**, then launch **OBS Studio with GL310**. In OBS, add **GL310 HDMI**
+as a V4L2 source and **GL310_Audio** as a PulseAudio input.
+See the [README](https://github.com/tasia-ai/gl310-obs#obs-setup) for settings
+and troubleshooting.
